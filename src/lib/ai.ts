@@ -139,7 +139,7 @@ async function buildProfileContext() {
     ...linkedInLines,
     "",
     `Latest win: ${LATEST_WIN.text} (${LATEST_WIN.when})`,
-    `Open source contributions: ${OPEN_SOURCE.map((c) => `${c.repo} (${c.what}; ${c.prs.length} PR${c.prs.length > 1 ? "s" : ""}${c.merged === false ? ", closed on GitHub" : ", merged"})`).join(" | ")}`,
+    `Open source contributions: ${OPEN_SOURCE.map((c) => `${c.repo} (${c.what}; ${c.prs.length} PR${c.prs.length > 1 ? "s" : ""}${c.merged === false ? ", landed upstream" : ", merged"})`).join(" | ")}`,
     "",
     "Projects:",
     projectLines,

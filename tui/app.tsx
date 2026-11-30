@@ -1502,17 +1502,18 @@ function Profile({ linkedIn, list, reserved }: { linkedIn: LinkedInSnapshot; lis
 function OpenSource() {
   const { width } = useTerminalDimensions();
   const prs = OPEN_SOURCE.reduce((a, c) => a + (c.merged === false ? 0 : c.prs.length), 0);
+  const upstream = OPEN_SOURCE.reduce((a, c) => a + (c.merged === false ? c.prs.length : 0), 0);
   const repoW = Math.max(...OPEN_SOURCE.map((c) => c.repo.length)) + 2;
   return (
     <box style={{ flexDirection: "column", flexShrink: 0, paddingLeft: 2, paddingTop: 1 }}>
       <text bg={PANEL} wrapMode="none">
         <span fg={MUTED}>{width < 80 ? "OPEN SOURCE" : "NOTABLE OPEN SOURCE CONTRIBUTIONS"}</span>
-        <span fg={FAINT}>{`  ${prs} merged PRs`}</span>
+        <span fg={FAINT}>{`  ${prs} merged PRs + ${upstream} landed upstream`}</span>
       </text>
       {OPEN_SOURCE.map((c) => (
         <text key={c.repo} bg={PANEL} wrapMode="none">
           <a href={c.prs[0].url} fg={ACCENT}>{c.repo.padEnd(repoW)}</a>
-          <span fg={MUTED}>{truncate(`${c.prs.length > 1 ? `x${c.prs.length}  ` : ""}${c.what}`, Math.max(10, width - 4 - repoW))}</span>
+          <span fg={MUTED}>{truncate(`${c.prs.length > 1 ? `x${c.prs.length}  ` : ""}${c.merged === false ? "landed upstream · " : ""}${c.what}`, Math.max(10, width - 4 - repoW))}</span>
         </text>
       ))}
     </box>
