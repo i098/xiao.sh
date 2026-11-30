@@ -18,7 +18,7 @@ The public site runs on Cloudflare Workers, which carry HTTP only, so it is brow
   Over SSH it is drawn server-side straight into the renderer's cell buffers each frame; in the browser it runs client-side on the same text grid, so ripples react instantly and nothing is streamed for it.
 - A Projects screen that labels itself: every public repo of the author and his hackathon team org is pulled from GitHub, and title, summary, category, stack, award, status and role are derived by rule (`src/lib/project-labels.ts`), with wins matched from LinkedIn honours.
   A daily cron re-derives the labels on Cloudflare, so new repos and their GitHub-derived labels appear with no redeploy; awards come from the LinkedIn snapshot, so they update once that snapshot is synced, the Worker is redeployed and the next daily refresh has run (see [Cloudflare](#cloudflare)).
-- A Home screen that carries the profile built from the same data: the name banner, current build, last win, hackathon wins, and the languages he writes, weighted by his commits.
+- A Home screen that carries the profile built from the same data: the name banner, current build, last win, hackathon wins, the languages he writes (weighted by his commits), and a list of notable open source contributions (Meta, NVIDIA, OpenAI and others; PRs GitHub shows as merged are counted, PRs that landed upstream are labelled so).
 - AI chat about the author, backed by [OpenRouter](https://openrouter.ai).
   It discovers free models, rotates through a pool, and retries across models on rate-limits and transient errors.
   A global rate and concurrency cap keeps a flood of visitors from hammering the upstream API.
