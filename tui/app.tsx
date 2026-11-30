@@ -941,6 +941,8 @@ function VisitorChart({ data }: { data: number[] }) {
 
 // below this width Home's profile block and stats panels stack vertically
 const STACKED_W = 148;
+// rows the stacked profile keeps at its smallest: banner, NOW fields, links and two wins
+const PROFILE_MIN_ROWS = 20;
 
 function Home({ visit, volume, linkedIn, list }: { visit: VisitInfo; volume?: VolumeChannel; linkedIn: LinkedInSnapshot; list: Project[] }) {
   // github data lives here so the music controls can align to the stats row's ★ column
@@ -993,6 +995,7 @@ function Home({ visit, volume, linkedIn, list }: { visit: VisitInfo; volume?: Vo
   const { height } = useTerminalDimensions();
   const viewRows = Math.max(1, height - 6);
   const [panelsH, setPanelsH] = useState(0);
+  const showPanels = !stacked || viewRows - PROFILE_MIN_ROWS - (OPEN_SOURCE.length + 2) >= panelsH;
   const [bodyH, setBodyH] = useState(0);
   const [scroll, setScroll] = useState(0);
   const maxScroll = Math.max(0, bodyH - viewRows);
@@ -1013,15 +1016,15 @@ function Home({ visit, volume, linkedIn, list }: { visit: VisitInfo; volume?: Vo
         }}
       >
         <box style={{ flexShrink: 0, flexDirection: "column" }}>
-          <Profile linkedIn={linkedIn} list={list} reserved={panelsH + OPEN_SOURCE.length + 2} />
+          <Profile linkedIn={linkedIn} list={list} reserved={(showPanels ? panelsH : 0) + OPEN_SOURCE.length + 2} />
         </box>
         <box
           style={{ flexShrink: 0, flexDirection: "column" }}
           onSizeChange={function (this: { height: number }) {
-            setPanelsH(this.height);
+            if (this.height > 0) setPanelsH(this.height);
           }}
         >
-          {panels}
+          {showPanels ? panels : null}
         </box>
         <OpenSource />
       </box>
@@ -1387,9 +1390,9 @@ function Profile({ linkedIn, list, reserved }: { linkedIn: LinkedInSnapshot; lis
   const tagline = `${profile.role.toLowerCase()}  ·  ${profile.education.split(" ")[0].toLowerCase()}  ·  ${profile.location.split(",")[0].toLowerCase()}`;
   const short = (place: string) => (place.startsWith("1st") ? "1st" : place === "Track Prize" ? "prize" : place.split(" · ")[0]);
   const barW = narrow ? Math.max(8, width - 4 - 22) : 30;
-  const budget = Math.max(4, budgetFor(name.length, gap, tight ? 1 : 3));
-  const nWrites = Math.max(0, Math.min(narrow ? 4 : 6, Math.floor(budget / 2)));
-  const nWins = Math.max(0, Math.min(narrow ? 5 : 8, budget - nWrites));
+  const budget = budgetFor(name.length, gap, tight ? 1 : 3);
+  const nWrites = budget < 4 ? 0 : Math.min(narrow ? 4 : 6, Math.floor(budget / 2));
+  const nWins = Math.min(narrow ? 5 : 8, Math.max(2, budget - nWrites));
   const writesShown = writesIn(list).slice(0, nWrites);
   const bare = (u: string) => u.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
   // tight: github · linkedin · email on one row, as many as fit the width
