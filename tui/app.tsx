@@ -983,16 +983,16 @@ function Home({ visit, narrow, volume, linkedIn, list }: { visit: VisitInfo; nar
       </box>
     </box>
   );
-  // header + footer take 6 rows; on a short terminal the bottom of the page clips (the open source list first)
+  // header + footer take 6 rows; on a short terminal the bottom of the page (the stats panels) clips
   // instead of crushing the rows above it or pushing the footer off screen
   const { height } = useTerminalDimensions();
   return (
     <box style={{ flexDirection: "column", height: Math.max(1, height - 6), overflow: "hidden" }}>
       <box style={{ flexShrink: 0, flexDirection: "column" }}>
-        <Profile linkedIn={linkedIn} list={list} />
+        <Profile linkedIn={linkedIn} list={list} reserved={(narrow ? 24 : 16) + OPEN_SOURCE.length + 2} />
       </box>
-      <box style={{ flexShrink: 0, flexDirection: "column" }}>{panels}</box>
       <OpenSource />
+      <box style={{ flexShrink: 0, flexDirection: "column" }}>{panels}</box>
     </box>
   );
 }
@@ -1325,13 +1325,13 @@ function FieldLink({ k, href, text }: { k: string; href: string; text: string })
   );
 }
 
-function Profile({ linkedIn, list }: { linkedIn: LinkedInSnapshot; list: Project[] }) {
+function Profile({ linkedIn, list, reserved }: { linkedIn: LinkedInSnapshot; list: Project[]; reserved: number }) {
   const { width, height: termH } = useTerminalDimensions();
-  // Home stacks the stats panels (16 rows) and the open source list (9) under this block: the
-  // wins and languages lists shrink first, to what is left
-  const height = termH - 25;
+  // Home stacks the open source list and the stats panels under this block: the wins and
+  // languages lists shrink first, to what is left
+  const height = termH - reserved;
   const narrow = width < 80;
-  const wins = [LATEST_WIN, ...parseHonours((linkedIn.sections ?? []).find((s) => s.title === "Honors & Awards")?.items ?? [])];
+  const wins = [LATEST_WIN, ...parseHonours((linkedIn.sections ?? []).find((s) => s.title === "Honors & Awards")?.items ?? []).filter((h) => h.event !== LATEST_WIN.event)];
   const languages = [...new Set(((linkedIn.sections ?? []).find((s) => s.title === "Languages")?.items ?? []).map(compactLanguage))].filter(Boolean);
   // as many languages as fit on the line, no ellipsis
   let speaks = "";
@@ -1388,7 +1388,7 @@ function Profile({ linkedIn, list }: { linkedIn: LinkedInSnapshot; list: Project
         </Field>
       )}
       <Field k="last win">
-        <span fg={ACCENT}>{LATEST_WIN.text}</span>
+        <span fg={ACCENT}>{narrow ? truncate(LATEST_WIN.text, width - 16) : LATEST_WIN.text}</span>
       </Field>
       {profile.dob && (
         <Field k="birthday">
@@ -1466,12 +1466,12 @@ function Profile({ linkedIn, list }: { linkedIn: LinkedInSnapshot; list: Project
 
 function OpenSource() {
   const { width } = useTerminalDimensions();
-  const prs = OPEN_SOURCE.reduce((a, c) => a + c.prs.length, 0);
+  const prs = OPEN_SOURCE.reduce((a, c) => a + (c.merged === false ? 0 : c.prs.length), 0);
   const repoW = Math.max(...OPEN_SOURCE.map((c) => c.repo.length)) + 2;
   return (
     <box style={{ flexDirection: "column", flexShrink: 0, paddingLeft: 2, paddingTop: 1 }}>
-      <text bg={PANEL}>
-        <span fg={MUTED}>NOTABLE OPEN SOURCE CONTRIBUTIONS</span>
+      <text bg={PANEL} wrapMode="none">
+        <span fg={MUTED}>{width < 80 ? "OPEN SOURCE" : "NOTABLE OPEN SOURCE CONTRIBUTIONS"}</span>
         <span fg={FAINT}>{`  ${prs} merged PRs`}</span>
       </text>
       {OPEN_SOURCE.map((c) => (

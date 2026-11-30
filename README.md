@@ -106,7 +106,7 @@ On Cloudflare the same keys live in the `DATA` KV namespace (see [Cloudflare](#c
 - `web/` - the browser build seams.
   `main.ts` boots the DOM render; `dom/` holds the JSX-runtime and OpenTUI shims, cell metrics, the client-side pond, the volume channel, and fetch-based twins of the data libs.
 - `src/lib/` - shared data and logic used by both surfaces: `profile`, `projects`, `project-labels`, `linkedin`, `ai`, `spotify`, `github`, `preview`, `visits`, `presence`, `analytics`, `sessions`, `questions`, `store`, `texture`, `symbols`.
-- `src/data/` - the baked-in LinkedIn snapshot (`linkedin-about.json`), the derived project snapshot (`projects.json`), and the only hand-typed project data (`project-overrides.ts`).
+- `src/data/` - the baked-in LinkedIn snapshot (`linkedin-about.json`), the derived project snapshot (`projects.json`), and the hand-typed data: project labels (`project-overrides.ts`) and the latest win plus open source contributions shown on Home (`highlights.ts`).
 - `scripts/` - the LinkedIn sync/session/asset scripts, the project-label sync, the Spotify auth helper, and `data-to-kv.sh` (copies a `.data` directory into KV).
 - `wrangler.jsonc` - the Cloudflare Worker deploy; `fly/`, `k8s/`, and `Dockerfile` - the older self-hosted setup.
 

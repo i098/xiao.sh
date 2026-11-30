@@ -1,6 +1,7 @@
 // Lean port of the old /api/ai-search route for the TUI.
 // Keeps: free-model discovery + rotation, profile-context Q&A, age shortcut, retry loop.
 // Dropped: the email-compose tool (mailto can't open in a terminal). Re-add if wanted.
+import { LATEST_WIN, OPEN_SOURCE } from "@/data/highlights";
 import { getLinkedInSnapshot } from "@/lib/linkedin";
 import { profile } from "@/lib/profile";
 import { getProjects } from "@/lib/projects";
@@ -136,6 +137,9 @@ async function buildProfileContext() {
     "",
     "LinkedIn:",
     ...linkedInLines,
+    "",
+    `Latest win: ${LATEST_WIN.text} (${LATEST_WIN.when})`,
+    `Open source contributions: ${OPEN_SOURCE.map((c) => `${c.repo} (${c.what}; ${c.prs.length} PR${c.prs.length > 1 ? "s" : ""}${c.merged === false ? ", closed on GitHub" : ", merged"})`).join(" | ")}`,
     "",
     "Projects:",
     projectLines,
