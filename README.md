@@ -18,7 +18,7 @@ The public site runs on Cloudflare Workers, which carry HTTP only, so it is brow
   Over SSH it is drawn server-side straight into the renderer's cell buffers each frame; in the browser it runs client-side on the same text grid, so ripples react instantly and nothing is streamed for it.
 - A Projects screen that labels itself: every public repo of the author and his hackathon team org is pulled from GitHub, and title, summary, category, stack, award, status and role are derived by rule (`src/lib/project-labels.ts`), with wins matched from LinkedIn honours.
   A daily cron re-derives the labels on Cloudflare, so new repos and their GitHub-derived labels appear with no redeploy; awards come from the LinkedIn snapshot, so they update once that snapshot is synced, the Worker is redeployed and the next daily refresh has run (see [Cloudflare](#cloudflare)).
-- An About screen built from the same data: the name banner, current build, last win, hackathon wins, and the languages he writes, weighted by his commits.
+- A Home screen that carries the profile built from the same data: the name banner, current build, last win, hackathon wins, and the languages he writes, weighted by his commits.
 - AI chat about the author, backed by [OpenRouter](https://openrouter.ai).
   It discovers free models, rotates through a pool, and retries across models on rate-limits and transient errors.
   A global rate and concurrency cap keeps a flood of visitors from hammering the upstream API.
@@ -29,7 +29,7 @@ The public site runs on Cloudflare Workers, which carry HTTP only, so it is brow
 - A visitor counter with a 14-day sparkline, persisted to `.data/` locally or to KV on Cloudflare.
 - Saved chats in the browser and standalone TUI; persistence is disabled on public SSH because visitors have no identity boundary.
 - Hard SSH connection/session caps, bounded terminal sizes and chat input, plus authentication, idle, and absolute timeouts.
-- LinkedIn profile scraping (via Playwright) that feeds the About screen and the AI's context, with a baked-in snapshot as a fallback.
+- LinkedIn profile scraping (via Playwright) that feeds the Home profile and the AI's context, with a baked-in snapshot as a fallback.
 - An SEO/GEO surface for a page that is otherwise not crawlable: real meta tags, `Person` JSON-LD, a hidden content block, and `/robots.txt`, `/sitemap.xml`, `/llms.txt`.
 - Server-side product analytics via [PostHog](https://posthog.com) (optional).
 
@@ -61,14 +61,14 @@ Bun auto-loads `.env`.
 
 ### Keys
 
-- Navigate: `h` home, `p` projects, `a` about, `c` chat, `q` quit (`Ctrl-C` also quits).
+- Navigate: `h` home, `p` projects, `c` chat, `q` quit (`Ctrl-C` also quits).
   `<-` / `->` cycle screens where they are not otherwise bound.
 - Home: `<-` / `->` browse tracks, `up` / `down` adjust volume.
 - Projects: `up` / `down` or `j` / `k` to move the selection.
 - Chat: type a question and press Enter; `Esc` returns home; `PageUp` / `PageDown` (or `up` / `down` on an empty input) scroll the history.
 - Chat slash commands: `/help`, `/clear`, `/save [name]`, `/resume [name]`, `/delete [name]`, `/exit`.
   Saved-chat commands are available in the browser and standalone TUI, not on public SSH.
-  Navigation commands work too: `/home`, `/projects`, `/about`, `/chat`.
+  Navigation commands work too: `/home`, `/projects`, `/chat` (`/about` is an alias of `/home`).
 
 ## Configuration
 
