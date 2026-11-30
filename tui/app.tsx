@@ -1366,7 +1366,7 @@ function Profile({ linkedIn, list, reserved }: { linkedIn: LinkedInSnapshot; lis
   // languages lists shrink first, to what is left
   const height = termH - reserved;
   const narrow = width < 80;
-  const wins = [LATEST_WIN, ...parseHonours((linkedIn.sections ?? []).find((s) => s.title === "Honors & Awards")?.items ?? []).filter((h) => h.event !== LATEST_WIN.event)];
+  const wins = [LATEST_WIN, ...parseHonours((linkedIn.sections ?? []).find((s) => s.title === "Honors & Awards")?.items ?? []).filter((h) => h.event.replace(/ Hackathon$/i, "") !== LATEST_WIN.event.replace(/ Hackathon$/i, ""))];
   const languages = [...new Set(((linkedIn.sections ?? []).find((s) => s.title === "Languages")?.items ?? []).map(compactLanguage))].filter(Boolean);
   // as many languages as fit on the line, no ellipsis
   let speaks = "";
