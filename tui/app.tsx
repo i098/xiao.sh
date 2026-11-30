@@ -941,7 +941,7 @@ function VisitorChart({ data }: { data: number[] }) {
 
 // below this width Home's profile block and stats panels stack vertically
 const STACKED_W = 148;
-// rows the stacked profile keeps at its smallest: banner, NOW fields, links and two wins
+// rows the profile keeps at its smallest: banner, NOW fields, links and two wins
 const PROFILE_MIN_ROWS = 20;
 
 function Home({ visit, volume, linkedIn, list }: { visit: VisitInfo; volume?: VolumeChannel; linkedIn: LinkedInSnapshot; list: Project[] }) {
@@ -995,7 +995,7 @@ function Home({ visit, volume, linkedIn, list }: { visit: VisitInfo; volume?: Vo
   const { height } = useTerminalDimensions();
   const viewRows = Math.max(1, height - 6);
   const [panelsH, setPanelsH] = useState(0);
-  const showPanels = !stacked || viewRows - PROFILE_MIN_ROWS - (OPEN_SOURCE.length + 2) >= panelsH;
+  const showPanels = viewRows - PROFILE_MIN_ROWS - (OPEN_SOURCE.length + 2) >= panelsH;
   const [bodyH, setBodyH] = useState(0);
   const [scroll, setScroll] = useState(0);
   const maxScroll = Math.max(0, bodyH - viewRows);
