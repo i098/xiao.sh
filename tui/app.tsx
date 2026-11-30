@@ -14,6 +14,7 @@ import { getSpotify, type SpotifyState } from "@/lib/spotify";
 import { getPreviewUrl } from "@/lib/preview";
 import { autoName, deleteSession, listSessions, loadSession, saveSession, type SavedSession } from "@/lib/sessions";
 import { liveCount } from "@/lib/presence";
+import { LATEST_WIN, OPEN_SOURCE } from "@/data/highlights";
 import { getGitHub, type GitHubPulse } from "@/lib/github";
 import { recordQuestion } from "@/lib/questions";
 import { KoiSim, PAL_HEX, CP_FULL, CP_HALF, CP_EYE, C_EYE } from "ascii-koi";
@@ -24,15 +25,14 @@ import { NowPlaying, VolumeBar, type VolumeChannel } from "./music";
 const MAX_CHAT_INPUT_CHARS = 2_000;
 const MAX_CHAT_MESSAGES = 50;
 
-type Screen = "home" | "projects" | "about" | "chat";
+type Screen = "home" | "projects" | "chat";
 
 const NAV: { key: string; screen: Screen }[] = [
   { key: "h", screen: "home" },
   { key: "p", screen: "projects" },
-  { key: "a", screen: "about" },
   { key: "c", screen: "chat" },
 ];
-const SCREENS: Screen[] = ["home", "projects", "about", "chat"];
+const SCREENS: Screen[] = ["home", "projects", "chat"];
 
 // grouped /help — rendered as a multi-line assistant message (hierarchy, not one line)
 const HELP_TEXT = [
@@ -44,7 +44,7 @@ const HELP_TEXT = [
   "  /delete [name]     delete a saved chat — no name opens a picker",
   "  /exit              back to home",
   "NAVIGATE",
-  "  /home /projects /about /chat   (or press h p a c)",
+  "  /home /projects /chat   (or press h p c)",
   "SCROLL",
   "  PageUp / PageDown   ·   ↑ / ↓ when the input is empty",
 ].join("\n");
@@ -54,7 +54,7 @@ const PUBLIC_SSH_HELP_TEXT = [
   "  /clear             wipe history",
   "  /exit              back to home",
   "NAVIGATE",
-  "  /home /projects /about /chat   (or press h p a c)",
+  "  /home /projects /chat   (or press h p c)",
   "SCROLL",
   "  PageUp / PageDown   ·   ↑ / ↓ when the input is empty",
   "",
@@ -356,9 +356,9 @@ export default function App({
         const parts = content.slice(1).split(/\s+/);
         const cmd = parts[0].toLowerCase();
         const arg = parts.slice(1).join(" ").trim();
-        // /home /projects /about /chat /links  (and single-char aliases h p a c l)
+        // /home /projects /chat /links  (and single-char aliases h p c l); /about is the old name of home
         const navTarget =
-          (SCREENS.find((s) => s === cmd) as Screen | undefined) ?? NAV.find((n) => n.key === cmd)?.screen;
+          cmd === "about" ? "home" : ((SCREENS.find((s) => s === cmd) as Screen | undefined) ?? NAV.find((n) => n.key === cmd)?.screen);
         if (navTarget) {
           if (navTarget !== "chat") go(navTarget);
           return;
@@ -536,9 +536,8 @@ export default function App({
       <box style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", flexDirection: "column", zIndex: 1 }}>
         <Header screen={screen} />
         <box style={{ flexGrow: 1, flexDirection: "column" }}>
-          {screen === "home" && <Home visit={visit} narrow={narrow} volume={volume} />}
+          {screen === "home" && <Home visit={visit} volume={volume} linkedIn={linkedIn} list={projectList} />}
           {screen === "projects" && <Projects list={projectList} selected={selected} onSelect={setSelected} />}
-          {screen === "about" && <About linkedIn={linkedIn} list={projectList} />}
           {screen === "chat" && (
             <Chat
               messages={messages}
@@ -940,7 +939,12 @@ function VisitorChart({ data }: { data: number[] }) {
   );
 }
 
-function Home({ visit, narrow, volume }: { visit: VisitInfo; narrow: boolean; volume?: VolumeChannel }) {
+// below this width Home's profile block and stats panels stack vertically
+const STACKED_W = 148;
+// rows the profile keeps at its smallest: banner, NOW fields, links and two wins
+const PROFILE_MIN_ROWS = 20;
+
+function Home({ visit, volume, linkedIn, list }: { visit: VisitInfo; volume?: VolumeChannel; linkedIn: LinkedInSnapshot; list: Project[] }) {
   // github data lives here so the music controls can align to the stats row's ★ column
   const [gh, setGh] = useState<GitHubPulse | null>(null);
   useEffect(() => {
@@ -954,25 +958,27 @@ function Home({ visit, narrow, volume }: { visit: VisitInfo; narrow: boolean; vo
       alive = false;
     };
   }, []);
+  const { width: termW } = useTerminalDimensions();
+  const stacked = termW < STACKED_W;
   // stretch row: headers align at the top; the left column pins its chart to the row's
   // bottom edge so the chart baseline meets the bottom of the right block
-  return (
-    <box style={{ flexDirection: narrow ? "column" : "row", alignItems: narrow ? "flex-start" : "stretch", paddingLeft: 2, paddingTop: 1 }}>
+  const panels = (
+    <box style={{ flexDirection: stacked ? "column" : "row", alignItems: stacked ? "flex-start" : "stretch", paddingLeft: 2, paddingTop: 1 }}>
       {/* 43 = 14-day chart (42) + 1; anything wider is dead space before the volume bar */}
-      <box style={{ flexDirection: "column", width: narrow ? undefined : 43 }}>
+      <box style={{ flexDirection: "column", width: stacked ? undefined : 43 }}>
         <text bg={PANEL} fg={MUTED}>VISITORS</text>
         <VisitorHead total={visit.count} />
-        {narrow ? <box style={{ height: 1 }} /> : <box style={{ flexGrow: 1, minHeight: 1 }} />}
+        {stacked ? <box style={{ height: 1 }} /> : <box style={{ flexGrow: 1, minHeight: 1 }} />}
         {/* marginBottom mirrors Stat's, so the chart baseline == the right block's bottom */}
         <box style={{ flexDirection: "column", marginBottom: 1 }}>
           <VisitorChart data={visit.daily} />
         </box>
       </box>
       {/* the bar hugs the visitors chart tighter than the plain column gap (4) */}
-      <box style={{ flexDirection: "row", alignItems: "flex-start", paddingLeft: narrow ? 0 : 1 }}>
+      <box style={{ flexDirection: "row", alignItems: "flex-start", paddingLeft: stacked ? 0 : 1 }}>
         {/* vertical volume runs down the left edge, top-aligned with the GITHUB header;
             ssh gets it too — adjustable, labelled X since no audio can reach the client */}
-        {!narrow ? (
+        {!stacked ? (
           <box style={{ flexDirection: "column", paddingRight: 2 }}>
             <VolumeBar channel={volume} />
           </box>
@@ -981,6 +987,46 @@ function Home({ visit, narrow, volume }: { visit: VisitInfo; narrow: boolean; vo
           <GitHubPulse g={gh} />
           <NowPlaying volume={volume} controlsWidth={gh ? ghStatsWidth(gh) : undefined} />
         </box>
+      </box>
+    </box>
+  );
+  // header + footer take 6 rows; when profile, panels and list together are taller than that, the
+  // body scrolls (PageUp/PageDown, wheel) instead of cutting anything off
+  const { height } = useTerminalDimensions();
+  const viewRows = Math.max(1, height - 6);
+  const [panelsH, setPanelsH] = useState(0);
+  const showPanels = viewRows - PROFILE_MIN_ROWS - (OPEN_SOURCE.length + 2) >= panelsH;
+  const [bodyH, setBodyH] = useState(0);
+  const [scroll, setScroll] = useState(0);
+  const maxScroll = Math.max(0, bodyH - viewRows);
+  const offset = Math.min(scroll, maxScroll);
+  useKeyboard((key) => {
+    if (key.name === "pageup") setScroll(Math.max(0, offset - 3));
+    else if (key.name === "pagedown") setScroll(Math.min(maxScroll, offset + 3));
+  });
+  return (
+    <box
+      style={{ flexDirection: "column", height: viewRows, overflow: "hidden" }}
+      onMouseScroll={(e) => setScroll(Math.max(0, Math.min(maxScroll, offset + (e.scroll?.direction === "up" ? -1 : 1))))}
+    >
+      <box
+        style={{ flexDirection: "column", flexShrink: 0, marginTop: -offset }}
+        onSizeChange={function (this: { height: number }) {
+          setBodyH(this.height);
+        }}
+      >
+        <box style={{ flexShrink: 0, flexDirection: "column" }}>
+          <Profile linkedIn={linkedIn} list={list} reserved={(showPanels ? panelsH : 0) + OPEN_SOURCE.length + 2} />
+        </box>
+        <box
+          style={{ flexShrink: 0, flexDirection: "column" }}
+          onSizeChange={function (this: { height: number }) {
+            if (this.height > 0) setPanelsH(this.height);
+          }}
+        >
+          {showPanels ? panels : null}
+        </box>
+        <OpenSource />
       </box>
     </box>
   );
@@ -1248,7 +1294,7 @@ function Projects({ list, selected, onSelect }: { list: Project[]; selected: num
   );
 }
 
-// ---- About (layout A: profile + wins) -------------------------------------------------------
+// ---- Profile on Home (layout A: profile + wins) -------------------------------------------------------
 // Everything is derived: wins from LinkedIn honours, "building" from the most recently
 // pushed personal repo, "writes in" from each repo's code languages weighted by his commits.
 // Name banner letterforms (own drawing): 5-row full blocks wide, 2-row half blocks on phones.
@@ -1314,10 +1360,13 @@ function FieldLink({ k, href, text }: { k: string; href: string; text: string })
   );
 }
 
-function About({ linkedIn, list }: { linkedIn: LinkedInSnapshot; list: Project[] }) {
-  const { width, height } = useTerminalDimensions();
+function Profile({ linkedIn, list, reserved }: { linkedIn: LinkedInSnapshot; list: Project[]; reserved: number }) {
+  const { width, height: termH } = useTerminalDimensions();
+  // Home stacks the open source list and the stats panels under this block: the wins and
+  // languages lists shrink first, to what is left
+  const height = termH - reserved;
   const narrow = width < 80;
-  const wins = parseHonours((linkedIn.sections ?? []).find((s) => s.title === "Honors & Awards")?.items ?? []);
+  const wins = [LATEST_WIN, ...parseHonours((linkedIn.sections ?? []).find((s) => s.title === "Honors & Awards")?.items ?? []).filter((h) => h.event.replace(/ Hackathon$/i, "") !== LATEST_WIN.event.replace(/ Hackathon$/i, ""))];
   const languages = [...new Set(((linkedIn.sections ?? []).find((s) => s.title === "Languages")?.items ?? []).map(compactLanguage))].filter(Boolean);
   // as many languages as fit on the line, no ellipsis
   let speaks = "";
@@ -1326,24 +1375,24 @@ function About({ linkedIn, list }: { linkedIn: LinkedInSnapshot; list: Project[]
     if (next.length <= (narrow ? width - 4 : 78) - 12) speaks = next;
   }
   const building = list.filter((p) => p.origin === "personal").sort((a, b) => b.pushedAt.localeCompare(a.pushedAt))[0];
-  const stacked = width < 148;
-  const extraRows = (building ? 1 : 0) + (wins[0] ? 1 : 0) + (profile.dob ? 1 : 0) + (speaks ? 1 : 0);
+  const stacked = width < STACKED_W;
+  const extraRows = (building ? 1 : 0) + 1 + (profile.dob ? 1 : 0) + (speaks ? 1 : 0);
   // rows left for the two lists: screen minus header/footer (6), padding, the left column when
   // stacked, and the fixed rows of the right column (2 headings + the gap between); overflow overprints rows
   const budgetFor = (nameRows: number, gap: number, linkRows: number) =>
     height - 6 - 1 - (stacked ? nameRows + 3 + linkRows + 4 * gap + extraRows + gap : 0) - 2 - gap;
   // stacked on a short screen: first the 2-row banner instead of the 5-row one, then drop the spacer
   // rows and put the links on one line, so at least a few wins and languages always fit
-  const compact = narrow || (stacked && budgetFor(5, 1, 3) < 4);
-  const tight = stacked && budgetFor(2, 1, 3) < 4;
+  const compact = narrow || termH < 52 || (stacked && budgetFor(5, 1, 3) < 4);
+  const tight = termH < 44 || (stacked && budgetFor(2, 1, 3) < 4);
   const gap = tight ? 0 : 1;
   const name = banner(profile.name, !compact);
   const tagline = `${profile.role.toLowerCase()}  ·  ${profile.education.split(" ")[0].toLowerCase()}  ·  ${profile.location.split(",")[0].toLowerCase()}`;
   const short = (place: string) => (place.startsWith("1st") ? "1st" : place === "Track Prize" ? "prize" : place.split(" · ")[0]);
   const barW = narrow ? Math.max(8, width - 4 - 22) : 30;
   const budget = budgetFor(name.length, gap, tight ? 1 : 3);
-  const nWrites = Math.max(0, Math.min(narrow ? 4 : 6, Math.floor(budget / 2)));
-  const nWins = Math.max(0, Math.min(narrow ? 5 : 8, budget - nWrites));
+  const nWrites = budget < 4 ? 0 : Math.min(narrow ? 4 : 6, Math.floor(budget / 2));
+  const nWins = Math.min(narrow ? 5 : 8, Math.max(2, budget - nWrites));
   const writesShown = writesIn(list).slice(0, nWrites);
   const bare = (u: string) => u.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
   // tight: github · linkedin · email on one row, as many as fit the width
@@ -1373,11 +1422,9 @@ function About({ linkedIn, list }: { linkedIn: LinkedInSnapshot; list: Project[]
           <span fg={INK}>{`${building.title} — pushed ${timeAgo(building.pushedAt)}`}</span>
         </Field>
       )}
-      {wins[0] && (
-        <Field k="last win">
-          <span fg={ACCENT}>{`${short(wins[0].place)} · ${wins[0].event.replace(/ Hackathon$/i, "")}`}</span>
-        </Field>
-      )}
+      <Field k="last win">
+        <span fg={ACCENT}>{narrow ? truncate(LATEST_WIN.text, width - 16) : LATEST_WIN.text}</span>
+      </Field>
       {profile.dob && (
         <Field k="birthday">
           <span fg={INK}>{birthday(profile.dob)}</span>
@@ -1448,6 +1495,27 @@ function About({ linkedIn, list }: { linkedIn: LinkedInSnapshot; list: Project[]
     <box style={{ flexDirection: stacked ? "column" : "row", paddingLeft: 2, paddingTop: 1 }}>
       {left}
       {right}
+    </box>
+  );
+}
+
+function OpenSource() {
+  const { width } = useTerminalDimensions();
+  const prs = OPEN_SOURCE.reduce((a, c) => a + (c.merged === false ? 0 : c.prs.length), 0);
+  const upstream = OPEN_SOURCE.reduce((a, c) => a + (c.merged === false ? c.prs.length : 0), 0);
+  const repoW = Math.max(...OPEN_SOURCE.map((c) => c.repo.length)) + 2;
+  return (
+    <box style={{ flexDirection: "column", flexShrink: 0, paddingLeft: 2, paddingTop: 1 }}>
+      <text bg={PANEL} wrapMode="none">
+        <span fg={MUTED}>{width < 80 ? "OPEN SOURCE" : "NOTABLE OPEN SOURCE CONTRIBUTIONS"}</span>
+        <span fg={FAINT}>{`  ${prs} merged PRs + ${upstream} landed upstream`}</span>
+      </text>
+      {OPEN_SOURCE.map((c) => (
+        <text key={c.repo} bg={PANEL} wrapMode="none">
+          <a href={c.prs[0].url} fg={ACCENT}>{c.repo.padEnd(repoW)}</a>
+          <span fg={MUTED}>{truncate(`${c.prs.length > 1 ? `x${c.prs.length}  ` : ""}${c.merged === false ? "landed upstream · " : ""}${c.what}`, Math.max(10, width - 4 - repoW))}</span>
+        </text>
+      ))}
     </box>
   );
 }

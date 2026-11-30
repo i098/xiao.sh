@@ -1,6 +1,6 @@
 // Auto-labelling for the Projects screen: collect public repo data from GitHub, then derive
 // every label (title, summary, category, origin, stack, award, status, role, rank) with
-// deterministic rules, so nothing is hand-typed beyond src/data/project-overrides.ts.
+// deterministic rules, so nothing is hand-typed beyond src/data/project-overrides.ts (and src/data/highlights.ts, which is not project data).
 // Shared by `bun run sync:projects` (writes the committed snapshot) and the Worker's daily
 // cron (writes KV). Pure fetch + string work: runs on Bun, workerd and in the browser.
 

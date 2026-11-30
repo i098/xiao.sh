@@ -52,12 +52,26 @@ type BoxProps = MouseProps & {
   borderColor?: string;
   title?: string;
   children?: ReactNode;
+  // opentui calls this with `this` = the renderable; here `this.height` is the box's height in rows
+  onSizeChange?: (this: { height: number }) => void;
   // opentui frame-loop props (KoiPond) — never mounted on web, stripped defensively
   live?: boolean;
   renderAfter?: unknown;
 };
 
-function Box({ style, border, borderColor, onMouseDown, onMouseMove, onMouseOut, onMouseDrag, onMouseScroll, children }: BoxProps) {
+function Box({ style, border, borderColor, onMouseDown, onMouseMove, onMouseOut, onMouseDrag, onMouseScroll, onSizeChange, children }: BoxProps) {
+  const el = useRef<HTMLDivElement>(null);
+  const sizeCb = useRef(onSizeChange);
+  sizeCb.current = onSizeChange;
+  useEffect(() => {
+    if (!sizeCb.current || !el.current) return;
+    const node = el.current;
+    const report = () => sizeCb.current?.call({ height: Math.round(node.getBoundingClientRect().height / getMetrics().lh) });
+    report();
+    const ro = new ResizeObserver(report);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, []);
   const css = cellStyle(style, {
     display: "flex",
     boxSizing: "border-box",
@@ -76,6 +90,7 @@ function Box({ style, border, borderColor, onMouseDown, onMouseMove, onMouseOut,
   if (onMouseDown) css.cursor = "pointer";
   return (
     <div
+      ref={el}
       style={css}
       onPointerDown={
         onMouseDown || onMouseDrag
