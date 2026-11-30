@@ -536,7 +536,7 @@ export default function App({
       <box style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", flexDirection: "column", zIndex: 1 }}>
         <Header screen={screen} />
         <box style={{ flexGrow: 1, flexDirection: "column" }}>
-          {screen === "home" && <Home visit={visit} narrow={narrow} volume={volume} linkedIn={linkedIn} list={projectList} />}
+          {screen === "home" && <Home visit={visit} volume={volume} linkedIn={linkedIn} list={projectList} />}
           {screen === "projects" && <Projects list={projectList} selected={selected} onSelect={setSelected} />}
           {screen === "chat" && (
             <Chat
@@ -939,7 +939,10 @@ function VisitorChart({ data }: { data: number[] }) {
   );
 }
 
-function Home({ visit, narrow, volume, linkedIn, list }: { visit: VisitInfo; narrow: boolean; volume?: VolumeChannel; linkedIn: LinkedInSnapshot; list: Project[] }) {
+// below this width Home's profile block and stats panels stack vertically
+const STACKED_W = 148;
+
+function Home({ visit, volume, linkedIn, list }: { visit: VisitInfo; volume?: VolumeChannel; linkedIn: LinkedInSnapshot; list: Project[] }) {
   // github data lives here so the music controls can align to the stats row's ★ column
   const [gh, setGh] = useState<GitHubPulse | null>(null);
   useEffect(() => {
@@ -953,25 +956,27 @@ function Home({ visit, narrow, volume, linkedIn, list }: { visit: VisitInfo; nar
       alive = false;
     };
   }, []);
+  const { width: termW } = useTerminalDimensions();
+  const stacked = termW < STACKED_W;
   // stretch row: headers align at the top; the left column pins its chart to the row's
   // bottom edge so the chart baseline meets the bottom of the right block
   const panels = (
-    <box style={{ flexDirection: narrow ? "column" : "row", alignItems: narrow ? "flex-start" : "stretch", paddingLeft: 2, paddingTop: 1 }}>
+    <box style={{ flexDirection: stacked ? "column" : "row", alignItems: stacked ? "flex-start" : "stretch", paddingLeft: 2, paddingTop: 1 }}>
       {/* 43 = 14-day chart (42) + 1; anything wider is dead space before the volume bar */}
-      <box style={{ flexDirection: "column", width: narrow ? undefined : 43 }}>
+      <box style={{ flexDirection: "column", width: stacked ? undefined : 43 }}>
         <text bg={PANEL} fg={MUTED}>VISITORS</text>
         <VisitorHead total={visit.count} />
-        {narrow ? <box style={{ height: 1 }} /> : <box style={{ flexGrow: 1, minHeight: 1 }} />}
+        {stacked ? <box style={{ height: 1 }} /> : <box style={{ flexGrow: 1, minHeight: 1 }} />}
         {/* marginBottom mirrors Stat's, so the chart baseline == the right block's bottom */}
         <box style={{ flexDirection: "column", marginBottom: 1 }}>
           <VisitorChart data={visit.daily} />
         </box>
       </box>
       {/* the bar hugs the visitors chart tighter than the plain column gap (4) */}
-      <box style={{ flexDirection: "row", alignItems: "flex-start", paddingLeft: narrow ? 0 : 1 }}>
+      <box style={{ flexDirection: "row", alignItems: "flex-start", paddingLeft: stacked ? 0 : 1 }}>
         {/* vertical volume runs down the left edge, top-aligned with the GITHUB header;
             ssh gets it too — adjustable, labelled X since no audio can reach the client */}
-        {!narrow ? (
+        {!stacked ? (
           <box style={{ flexDirection: "column", paddingRight: 2 }}>
             <VolumeBar channel={volume} />
           </box>
@@ -983,16 +988,43 @@ function Home({ visit, narrow, volume, linkedIn, list }: { visit: VisitInfo; nar
       </box>
     </box>
   );
-  // header + footer take 6 rows; on a short terminal the bottom of the page (the stats panels) clips
-  // instead of crushing the rows above it or pushing the footer off screen
+  // header + footer take 6 rows; when profile, panels and list together are taller than that, the
+  // body scrolls (PageUp/PageDown, wheel) instead of cutting anything off
   const { height } = useTerminalDimensions();
+  const viewRows = Math.max(1, height - 6);
+  const [panelsH, setPanelsH] = useState(0);
+  const [bodyH, setBodyH] = useState(0);
+  const [scroll, setScroll] = useState(0);
+  const maxScroll = Math.max(0, bodyH - viewRows);
+  const offset = Math.min(scroll, maxScroll);
+  useKeyboard((key) => {
+    if (key.name === "pageup") setScroll(Math.max(0, offset - 3));
+    else if (key.name === "pagedown") setScroll(Math.min(maxScroll, offset + 3));
+  });
   return (
-    <box style={{ flexDirection: "column", height: Math.max(1, height - 6), overflow: "hidden" }}>
-      <box style={{ flexShrink: 0, flexDirection: "column" }}>
-        <Profile linkedIn={linkedIn} list={list} reserved={(narrow ? 24 : 16) + OPEN_SOURCE.length + 2} />
+    <box
+      style={{ flexDirection: "column", height: viewRows, overflow: "hidden" }}
+      onMouseScroll={(e) => setScroll(Math.max(0, Math.min(maxScroll, offset + (e.scroll?.direction === "up" ? -1 : 1))))}
+    >
+      <box
+        style={{ flexDirection: "column", flexShrink: 0, marginTop: -offset }}
+        onSizeChange={function (this: { height: number }) {
+          setBodyH(this.height);
+        }}
+      >
+        <box style={{ flexShrink: 0, flexDirection: "column" }}>
+          <Profile linkedIn={linkedIn} list={list} reserved={panelsH + OPEN_SOURCE.length + 2} />
+        </box>
+        <box
+          style={{ flexShrink: 0, flexDirection: "column" }}
+          onSizeChange={function (this: { height: number }) {
+            setPanelsH(this.height);
+          }}
+        >
+          {panels}
+        </box>
+        <OpenSource />
       </box>
-      <OpenSource />
-      <box style={{ flexShrink: 0, flexDirection: "column" }}>{panels}</box>
     </box>
   );
 }
@@ -1340,7 +1372,7 @@ function Profile({ linkedIn, list, reserved }: { linkedIn: LinkedInSnapshot; lis
     if (next.length <= (narrow ? width - 4 : 78) - 12) speaks = next;
   }
   const building = list.filter((p) => p.origin === "personal").sort((a, b) => b.pushedAt.localeCompare(a.pushedAt))[0];
-  const stacked = width < 148;
+  const stacked = width < STACKED_W;
   const extraRows = (building ? 1 : 0) + 1 + (profile.dob ? 1 : 0) + (speaks ? 1 : 0);
   // rows left for the two lists: screen minus header/footer (6), padding, the left column when
   // stacked, and the fixed rows of the right column (2 headings + the gap between); overflow overprints rows
@@ -1355,7 +1387,7 @@ function Profile({ linkedIn, list, reserved }: { linkedIn: LinkedInSnapshot; lis
   const tagline = `${profile.role.toLowerCase()}  ·  ${profile.education.split(" ")[0].toLowerCase()}  ·  ${profile.location.split(",")[0].toLowerCase()}`;
   const short = (place: string) => (place.startsWith("1st") ? "1st" : place === "Track Prize" ? "prize" : place.split(" · ")[0]);
   const barW = narrow ? Math.max(8, width - 4 - 22) : 30;
-  const budget = budgetFor(name.length, gap, tight ? 1 : 3);
+  const budget = Math.max(4, budgetFor(name.length, gap, tight ? 1 : 3));
   const nWrites = Math.max(0, Math.min(narrow ? 4 : 6, Math.floor(budget / 2)));
   const nWins = Math.max(0, Math.min(narrow ? 5 : 8, budget - nWrites));
   const writesShown = writesIn(list).slice(0, nWrites);
