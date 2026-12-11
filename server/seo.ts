@@ -1,6 +1,6 @@
 // SEO surface for the web terminal. The terminal is a JS app, so every page also carries
-// real meta + ProfilePage JSON-LD + a server-rendered profile block: the first paint and the
-// crawler / no-JS view of `/`, and the whole of the static profile page at PROFILE_PATH.
+// real meta + ProfilePage JSON-LD + a server-rendered profile block: in the HTML of `/` for
+// crawlers (visually hidden), and the whole of the static profile page at PROFILE_PATH.
 import { profile } from "@/lib/profile";
 import type { Project } from "@/lib/projects";
 
