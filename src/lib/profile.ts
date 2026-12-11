@@ -10,6 +10,8 @@ export type Profile = {
     github: string;
     linkedin: string;
     email: string;
+    x: string;
+    devpost: string;
   };
 };
 
@@ -38,5 +40,7 @@ export const profile: Profile = {
     github: "https://github.com/i098",
     linkedin: "https://www.linkedin.com/in/xiaojerry/",
     email: "jerry@xiao.sh",
+    x: "https://x.com/inperspicuous",
+    devpost: "https://devpost.com/undeemed",
   },
 };

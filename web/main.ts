@@ -35,6 +35,8 @@ async function boot(): Promise<void> {
         pond: false, // the DOM text-grid pond above replaces the cell-buffer KoiPond
       }),
     );
+    // the server-rendered profile block was the first paint; keep it in the DOM for renderers
+    document.querySelector<HTMLElement>(".seo-content")?.setAttribute("hidden", "");
   } catch {
     rootEl.textContent = "connection failed — reload to retry";
   }

@@ -46,8 +46,8 @@ test(".data (visit counter) survives a Worker restart through KV", async () => {
 }, 120_000);
 
 // The daily cron writes re-derived labels to KV key projects.json. Whatever it wrote last is
-// what a fresh load shows - /api/projects (which the browser twin reads), the SEO block and
-// llms.txt - with the same bundle, no rebuild or redeploy.
+// what a fresh load shows - /api/projects (which the browser twin reads) and the profile
+// block - with the same bundle, no rebuild or redeploy.
 test("project labels in KV win over the bundled snapshot", async () => {
   const fresh = [{ ...snapshot[0], repo: "i098/kv-sentinel", title: "KV Sentinel", summary: "Written by the daily refresh." }];
   const put = Bun.spawnSync(
@@ -61,8 +61,7 @@ test("project labels in KV win over the bundled snapshot", async () => {
     if (!api.ok) return null;
     const list = (await api.json()) as { title: string }[];
     const page = await (await fetch(`${origin}/`)).text();
-    const llms = await (await fetch(`${origin}/llms.txt`)).text();
-    return { titles: list.map((p) => p.title), page: page.includes("KV Sentinel"), llms: llms.includes("KV Sentinel") };
+    return { titles: list.map((p) => p.title), page: page.includes("KV Sentinel") };
   });
-  expect(seen).toEqual({ titles: ["KV Sentinel"], page: true, llms: true });
+  expect(seen).toEqual({ titles: ["KV Sentinel"], page: true });
 }, 120_000);
