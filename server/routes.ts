@@ -32,7 +32,7 @@ const APP_HTML = `<!doctype html>
      (web/dom/tone.ts), because a viewport-sized filter re-runs on every pond frame (slow at 4K) */
   /* #root paints the text grid over the pond canvas (explicit z-index: the canvas must
      never composite above the text); cell size comes from --cw/--lh (metrics.ts) */
-  #root{position:absolute;inset:0;z-index:1;color:#fbfffb;font:14px/19px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  #root{position:absolute;inset:0;z-index:1;color:#fbfffb;font:var(--fs,14px)/var(--lh,19px) ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
         -webkit-font-smoothing:antialiased;}
   #root input::placeholder{color:#5b6d64;opacity:1;}
   #root a{cursor:pointer;}
