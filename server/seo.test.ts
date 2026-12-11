@@ -10,7 +10,8 @@ test("/ and /jerry-xiao serve the profile block, title and ProfilePage JSON-LD",
     const html = await res.text();
     expect(html).toContain(`<title>${title}</title>`);
     expect(html).toContain("<h1>Jerry Xiao</h1>");
-    expect(html).not.toContain("clip:rect");
+    // visually hidden on the terminal page, readable on the profile page
+    expect(html.includes("clip:rect")).toBe(path === "/");
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]);
     expect(ld["@type"]).toBe("ProfilePage");
     expect(ld.url).toBe(`https://xiao.sh${path}`);

@@ -16,8 +16,8 @@ import { beat, liveCount } from "@/lib/presence";
 const PORT = Number(process.env.PORT ?? 8787);
 
 // HTML shell for the DOM app (served at /): same aesthetic (bg, CRT overlays, SEO), no xterm.
-// The server-rendered profile block covers the viewport as the first paint and the crawler /
-// no-JS view; web/main.ts hides it once the terminal mounts.
+// The server-rendered profile block is in the HTML for crawlers but visually hidden (sr-only)
+// for every visitor, JS or not: people see only the terminal.
 const APP_HTML = `<!doctype html>
 <html lang="en">
 <head>
@@ -50,7 +50,7 @@ const APP_HTML = `<!doctype html>
     position:fixed;inset:0;z-index:9;pointer-events:none;
     background:radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 65%, rgba(0,0,0,0.45) 100%), rgba(67,240,138,0.04);
   }
-  .seo-content{position:fixed;inset:0;z-index:2;overflow:auto;background:#030c0d;}${SEO_CSS}
+  .seo-content{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
 </style>
 </head>
 <body>

@@ -30,7 +30,7 @@ The public site runs on Cloudflare Workers, which carry HTTP only, so it is brow
 - Saved chats in the browser and standalone TUI; persistence is disabled on public SSH because visitors have no identity boundary.
 - Hard SSH connection/session caps, bounded terminal sizes and chat input, plus authentication, idle, and absolute timeouts.
 - LinkedIn profile scraping (via Playwright) that feeds the Home profile and the AI's context, with a baked-in snapshot as a fallback.
-- An SEO surface for a page that is otherwise a JS app: real meta tags and `ProfilePage` JSON-LD, a server-rendered profile block that is the first paint and the crawler view of `/` (hidden once the terminal mounts), a static profile page at `/jerry-xiao` (`/about` redirects there), 404 for unknown paths, and `/robots.txt`, `/sitemap.xml`.
+- An SEO surface for a page that is otherwise a JS app: real meta tags and `ProfilePage` JSON-LD, a server-rendered profile block in the HTML of `/` for crawlers (visually hidden for every visitor), a static profile page at `/jerry-xiao` (`/about` redirects there), 404 for unknown paths, and `/robots.txt`, `/sitemap.xml`.
 - Server-side product analytics via [PostHog](https://posthog.com) (optional).
 
 ## Quickstart
