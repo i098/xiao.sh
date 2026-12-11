@@ -109,12 +109,13 @@ export function createVolumeChannel() {
   }
 
   // ambient audio: whisper-quiet preview of whatever I'm playing right now
+  const baseTitle = document.title; // the server's SEO title; renderers index the live one
   function pollSong() {
     fetch("/api/now-playing")
       .then((r) => r.json())
       .then((d: { playing: boolean; name: string | null; artists: string[]; previewUrl: string | null }) => {
         const key = d.playing ? `${d.name} - ${d.artists.join(", ")}` : "";
-        document.title = key ? `♫ ${key} · xiao.sh` : "xiao.sh";
+        document.title = key ? `♫ ${key} · ${baseTitle}` : baseTitle;
         if (d.playing && d.previewUrl) manual = false; // my live playback takes the audio back
         else if (manual) return; // visitor playback owns the idle state
         if (key === songKey) return;

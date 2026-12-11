@@ -1,7 +1,7 @@
 // Platform-neutral request handler for the browser product: the HTML shell, the /api/*
 // data endpoints and the SEO files. Shared by the Bun server (server/web.ts) and the
-// Cloudflare Worker (server/worker.ts); /app.js and the favicon are served by each host.
-import { SEO_HEAD, seoBody, robotsTxt, sitemapXml, llmsTxt } from "./seo";
+// Cloudflare Worker (server/worker.ts); /app.js, /og.png and the favicon are served by each host.
+import { seoHead, seoBody, robotsTxt, sitemapXml, SEO_CSS, HOME_TITLE, PROFILE_PATH, PROFILE_TITLE } from "./seo";
 import { getSpotify } from "@/lib/spotify";
 import { getPreviewUrl } from "@/lib/preview";
 import { getLinkedInSnapshot } from "@/lib/linkedin";
@@ -16,12 +16,13 @@ import { beat, liveCount } from "@/lib/presence";
 const PORT = Number(process.env.PORT ?? 8787);
 
 // HTML shell for the DOM app (served at /): same aesthetic (bg, CRT overlays, SEO), no xterm.
+// The server-rendered profile block covers the viewport as the first paint and the crawler /
+// no-JS view; web/main.ts hides it once the terminal mounts.
 const APP_HTML = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>xiao.sh</title>${SEO_HEAD}
+<meta name="viewport" content="width=device-width,initial-scale=1" />${seoHead("/", HOME_TITLE)}
 <link rel="icon" type="image/png" href="/favicon.png" />
 <meta name="theme-color" content="#030c0d" />
 <style>
@@ -49,7 +50,7 @@ const APP_HTML = `<!doctype html>
     position:fixed;inset:0;z-index:9;pointer-events:none;
     background:radial-gradient(140% 140% at 50% 50%, rgba(0,0,0,0) 65%, rgba(0,0,0,0.45) 100%), rgba(67,240,138,0.04);
   }
-  .seo-content{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+  .seo-content{position:fixed;inset:0;z-index:2;overflow:auto;background:#030c0d;}${SEO_CSS}
 </style>
 </head>
 <body>
@@ -60,6 +61,34 @@ const APP_HTML = `<!doctype html>
 <script type="module" src="/app.js"></script>
 </body>
 </html>`;
+
+// The static profile page: the same profile block, visible, no terminal.
+const PROFILE_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />${seoHead(PROFILE_PATH, PROFILE_TITLE)}
+<link rel="icon" type="image/png" href="/favicon.png" />
+<meta name="theme-color" content="#030c0d" />
+<style>
+  html,body{margin:0;background:#030c0d;}${SEO_CSS}
+</style>
+</head>
+<body>
+<!--seo-body-->
+</body>
+</html>`;
+
+const NOT_FOUND_HTML = `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>Not found | xiao.sh</title></head>
+<body style="background:#030c0d;color:#fbfffb;font:14px ui-monospace,monospace;padding:24px">
+<p>404 - not found. <a style="color:#43f08a" href="/">xiao.sh</a></p>
+</body>
+</html>`;
+
+const html = (body: string, status = 200) =>
+  new Response(body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 
 // /api/now-playing payload, cached 5s so many open tabs don't hammer Spotify
 let nowCache: { at: number; body: string } | null = null;
@@ -183,12 +212,15 @@ export async function handle(req: Request, ip: string, waitUntil: (p: Promise<un
     return new Response(await nowPlayingJson(), {
       headers: { "content-type": "application/json", "cache-control": "no-store" },
     });
-  // SEO/GEO endpoints
+  // SEO endpoints
   if (url.pathname === "/robots.txt") return new Response(robotsTxt(), { headers: { "content-type": "text/plain; charset=utf-8" } });
-  if (url.pathname === "/sitemap.xml") return new Response(sitemapXml(), { headers: { "content-type": "application/xml; charset=utf-8" } });
-  if (url.pathname === "/llms.txt") return new Response(llmsTxt(await getProjects()), { headers: { "content-type": "text/plain; charset=utf-8" } });
-  // the SEO block lists the same projects the app shows, so it follows the cron too
-  const seo = seoBody(await getProjects());
-  const html = APP_HTML.replace("<!--seo-body-->", () => seo);
-  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  if (url.pathname === "/sitemap.xml")
+    return new Response(sitemapXml(await getProjects()), { headers: { "content-type": "application/xml; charset=utf-8" } });
+  if (url.pathname === "/about") return new Response(null, { status: 301, headers: { location: PROFILE_PATH } });
+  // the profile block lists the same projects the app shows, so it follows the cron too
+  if (url.pathname === "/" || url.pathname === PROFILE_PATH) {
+    const seo = seoBody(await getProjects());
+    return html((url.pathname === "/" ? APP_HTML : PROFILE_HTML).replace("<!--seo-body-->", () => seo));
+  }
+  return html(NOT_FOUND_HTML, 404);
 }

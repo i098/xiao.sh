@@ -24,6 +24,10 @@ Bun.serve({
       return new Response(Bun.file("public/favicon.png"), {
         headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" },
       });
+    if (url.pathname === "/og.png")
+      return new Response(Bun.file("public/og.png"), {
+        headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" },
+      });
     if (url.pathname === "/app.js")
       return new Response(await appJs(), {
         headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" },
