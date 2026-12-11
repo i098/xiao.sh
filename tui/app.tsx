@@ -995,7 +995,7 @@ function Home({ visit, volume, linkedIn, list }: { visit: VisitInfo; volume?: Vo
   const { height } = useTerminalDimensions();
   const viewRows = Math.max(1, height - 6);
   const [panelsH, setPanelsH] = useState(0);
-  const showPanels = viewRows - PROFILE_MIN_ROWS - (OPEN_SOURCE.length + 2) >= panelsH;
+  const showPanels = termW >= 64 && viewRows - PROFILE_MIN_ROWS - (OPEN_SOURCE.length + 2) >= panelsH;
   const [bodyH, setBodyH] = useState(0);
   const [scroll, setScroll] = useState(0);
   const maxScroll = Math.max(0, bodyH - viewRows);
@@ -1366,6 +1366,8 @@ function Profile({ linkedIn, list, reserved }: { linkedIn: LinkedInSnapshot; lis
   // languages lists shrink first, to what is left
   const height = termH - reserved;
   const narrow = width < 80;
+  // phone: name, NOW and links only; the koi need the empty rows
+  const phone = width < 64;
   const wins = [LATEST_WIN, ...parseHonours((linkedIn.sections ?? []).find((s) => s.title === "Honors & Awards")?.items ?? []).filter((h) => h.event.replace(/ Hackathon$/i, "") !== LATEST_WIN.event.replace(/ Hackathon$/i, ""))];
   const languages = [...new Set(((linkedIn.sections ?? []).find((s) => s.title === "Languages")?.items ?? []).map(compactLanguage))].filter(Boolean);
   // as many languages as fit on the line, no ellipsis
@@ -1384,15 +1386,15 @@ function Profile({ linkedIn, list, reserved }: { linkedIn: LinkedInSnapshot; lis
   // stacked on a short screen: first the 2-row banner instead of the 5-row one, then drop the spacer
   // rows and put the links on one line, so at least a few wins and languages always fit
   const compact = narrow || termH < 52 || (stacked && budgetFor(5, 1, 3) < 4);
-  const tight = termH < 44 || (stacked && budgetFor(2, 1, 3) < 4);
+  const tight = !phone && (termH < 44 || (stacked && budgetFor(2, 1, 3) < 4));
   const gap = tight ? 0 : 1;
   const name = banner(profile.name, !compact);
   const tagline = `${profile.role.toLowerCase()}  ·  ${profile.education.split(" ")[0].toLowerCase()}  ·  ${profile.location.split(",")[0].toLowerCase()}`;
   const short = (place: string) => (place.startsWith("1st") ? "1st" : place === "Track Prize" ? "prize" : place.split(" · ")[0]);
   const barW = narrow ? Math.max(8, width - 4 - 22) : 30;
   const budget = budgetFor(name.length, gap, tight ? 1 : 3);
-  const nWrites = budget < 4 ? 0 : Math.min(narrow ? 4 : 6, Math.floor(budget / 2));
-  const nWins = Math.min(narrow ? 5 : 8, Math.max(2, budget - nWrites));
+  const nWrites = phone || budget < 4 ? 0 : Math.min(narrow ? 4 : 6, Math.floor(budget / 2));
+  const nWins = phone ? 0 : Math.min(narrow ? 5 : 8, Math.max(2, budget - nWrites));
   const writesShown = writesIn(list).slice(0, nWrites);
   const bare = (u: string) => u.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
   // tight: github · linkedin · email on one row, as many as fit the width
@@ -1425,19 +1427,23 @@ function Profile({ linkedIn, list, reserved }: { linkedIn: LinkedInSnapshot; lis
       <Field k="last win">
         <span fg={ACCENT}>{narrow ? truncate(LATEST_WIN.text, width - 16) : LATEST_WIN.text}</span>
       </Field>
-      {profile.dob && (
-        <Field k="birthday">
-          <span fg={INK}>{birthday(profile.dob)}</span>
-        </Field>
-      )}
-      <box style={{ height: gap }} />
-      <Field k="based">
-        <span fg={INK}>{(narrow ? LOCATIONS.map((l) => l.split(",")[0]) : LOCATIONS).join(narrow ? " · " : "  ·  ")}</span>
-      </Field>
-      {speaks && (
-        <Field k="speaks">
-          <span fg={INK}>{speaks}</span>
-        </Field>
+      {!phone && (
+        <>
+          {profile.dob && (
+            <Field k="birthday">
+              <span fg={INK}>{birthday(profile.dob)}</span>
+            </Field>
+          )}
+          <box style={{ height: gap }} />
+          <Field k="based">
+            <span fg={INK}>{(narrow ? LOCATIONS.map((l) => l.split(",")[0]) : LOCATIONS).join(narrow ? " · " : "  ·  ")}</span>
+          </Field>
+          {speaks && (
+            <Field k="speaks">
+              <span fg={INK}>{speaks}</span>
+            </Field>
+          )}
+        </>
       )}
       <box style={{ height: gap }} />
       {tight ? (
@@ -1504,13 +1510,14 @@ function OpenSource() {
   const prs = OPEN_SOURCE.reduce((a, c) => a + (c.merged === false ? 0 : c.prs.length), 0);
   const upstream = OPEN_SOURCE.reduce((a, c) => a + (c.merged === false ? c.prs.length : 0), 0);
   const repoW = Math.max(...OPEN_SOURCE.map((c) => c.repo.length)) + 2;
+  const shown = width < 64 ? OPEN_SOURCE.slice(0, 3) : OPEN_SOURCE; // phone: top three, the rest on GitHub
   return (
     <box style={{ flexDirection: "column", flexShrink: 0, paddingLeft: 2, paddingTop: 1 }}>
       <text bg={PANEL} wrapMode="none">
         <span fg={MUTED}>{width < 80 ? "OPEN SOURCE" : "NOTABLE OPEN SOURCE CONTRIBUTIONS"}</span>
         <span fg={FAINT}>{`  ${prs} merged PRs + ${upstream} landed upstream`}</span>
       </text>
-      {OPEN_SOURCE.map((c) => (
+      {shown.map((c) => (
         <text key={c.repo} bg={PANEL} wrapMode="none">
           <a href={c.prs[0].url} fg={ACCENT}>{c.repo.padEnd(repoW)}</a>
           <span fg={MUTED}>{truncate(`${c.prs.length > 1 ? `x${c.prs.length}  ` : ""}${c.merged === false ? "landed upstream · " : ""}${c.what}`, Math.max(10, width - 4 - repoW))}</span>
