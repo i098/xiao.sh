@@ -2,8 +2,8 @@
 // published as --cw/--lh px vars on #root (CSS) and as cols/rows (useTerminalDimensions,
 // mouse mapping, pond canvas) — every consumer reads the same numbers, so the text grid,
 // the canvas grid, and cell-coordinate math can never drift apart.
-// Phones get a smaller cell: at 14px a 390px screen is only 46 columns, so text fills every
-// row and the koi have no water left. Live bindings: importers see the current values.
+// Phones get a smaller cell: at 14px a 390px screen is only 46 columns; at 10px it is 64, so
+// the whole desktop content fits. Live bindings: importers see the current values.
 const PHONE_W = 600;
 export const FONT_STACK = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 export let FONT_SIZE = 14;
@@ -42,8 +42,8 @@ function update(): void {
   const vh = window.visualViewport?.height ?? window.innerHeight;
   // layout viewport, not the visual one: pinch-zoom must not change the font
   const phone = document.documentElement.clientWidth < PHONE_W;
-  FONT_SIZE = phone ? 12 : 14;
-  LINE_H = phone ? 16 : 19;
+  FONT_SIZE = phone ? 10 : 14;
+  LINE_H = phone ? 14 : 19;
   FONT = `${FONT_SIZE}px/${LINE_H}px ${FONT_STACK}`;
   measure();
   const next = { cols: Math.max(20, Math.floor(vw / cw)), rows: Math.max(10, Math.floor(vh / LINE_H)) };

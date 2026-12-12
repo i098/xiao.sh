@@ -133,7 +133,7 @@ export function startPond(app: HTMLElement): void {
   let pixels = new Uint32Array(img.data.buffer);
   let canvasW = 1;
   let { cols, rows } = getMetrics();
-  let sim = new KoiSim(cols, rows, cols < 64 ? 0.5 : 1);
+  let sim = new KoiSim(cols, rows);
   // which sprite each cell shows right now, so a frame only draws cells that changed
   let shown = new Uint16Array(0);
   // cell-exclusivity mask: a terminal cell holds ONE glyph, so cells occupied by app
@@ -223,7 +223,7 @@ export function startPond(app: HTMLElement): void {
     const m = getMetrics();
     cols = m.cols;
     rows = m.rows;
-    sim = new KoiSim(cols, rows, cols < 64 ? 0.5 : 1);
+    sim = new KoiSim(cols, rows);
     mask = new Uint8Array(cols * rows);
     maskDirty = true;
     layout();
